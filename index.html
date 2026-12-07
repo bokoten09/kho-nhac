@@ -1,1 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kho Nhạc - Nguyen Bang</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: #0b0716;
+      color: #f5f3ff;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 24px; margin-bottom: 6px; }
+    .sub { color: #a79ec7; font-size: 13px; margin-bottom: 20px; }
+    .add-box {
+      background: #150e29;
+      border: 1px solid rgba(155, 89, 255, 0.35);
+      border-radius: 14px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1.4fr auto;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    input {
+      background: #0c071b;
+      border: 1px solid rgba(155, 89, 255, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: #00d2ff; }
+    button {
+      background: linear-gradient(90deg, #8e44ad, #5f27cd);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    button.del {
+      background: rgba(214, 48, 49, 0.2);
+      border: 1px solid rgba(214, 48, 49, 0.5);
+      color: #ff7675;
+    }
+    .list { display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: #160f2b;
+      border: 1px solid rgba(155, 89, 255, 0.25);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .title { font-weight: 700; font-size: 15px; }
+    .url-text { font-size: 12px; color: #9ad8ff; word-break: break-all; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    audio { width: 100%; height: 38px; }
+    @media (max-width: 600px) {
+      .add-box { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Kho Nhạc</h1>
+    <p class="sub">Upload file nhạc (.mp3) vào repo <b>kho-nhac</b> rồi dán link trực tiếp vào đây để nghe &amp; copy link gắn sang trang chính.</p>
 
+    <form class="add-box" id="addForm">
+      <input type="text" id="songTitle" placeholder="Tên bài nhạc (VD: Nhạc nền)" required />
+      <input type="text" id="songUrl" placeholder="Link nhạc (VD: https://bokoten09.github.io/kho-nhac/nhac.mp3)" required />
+      <button type="submit">+ Thêm</button>
+    </form>
+
+    <div class="list" id="songList"></div>
+  </div>
+
+  <script>
+    const KEY = "nb_kho_nhac_list_v1";
+    const DEFAULT_SONGS = [
+      {
+        title: "Nhạc mẫu (nhac.mp3)",
+        url: "https://bokoten09.github.io/kho-nhac/nhac.mp3"
+      }
+    ];
+
+    function loadSongs() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr) && arr.length) return arr;
+        }
+      } catch (e) {}
+      return DEFAULT_SONGS.slice();
+    }
+
+    let songs = loadSongs();
+
+    function saveSongs() {
+      try { localStorage.setItem(KEY, JSON.stringify(songs)); } catch (e) {}
+    }
+
+    function render() {
+      const box = document.getElementById("songList");
+      box.innerHTML = songs.map((s, i) => `
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="title">${s.title}</div>
+              <div class="url-text">${s.url}</div>
+            </div>
+            <div class="actions">
+              <button type="button" class="ghost" onclick="copyLink(${i})">Copy link</button>
+              <button type="button" class="del" onclick="removeSong(${i})">Xoá</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="${s.url}"></audio>
+        </div>
+      `).join("");
+    }
+
+    window.copyLink = async function(idx) {
+      const item = songs[idx];
+      if (!item) return;
+      try {
+        await navigator.clipboard.writeText(item.url);
+        alert("Đã copy link: " + item.url);
+      } catch (e) {
+        prompt("Copy link nhạc:", item.url);
+      }
+    };
+
+    window.removeSong = function(idx) {
+      songs.splice(idx, 1);
+      saveSongs();
+      render();
+    };
+
+    document.getElementById("addForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("songTitle").value.trim();
+      const url = document.getElementById("songUrl").value.trim();
+      if (!title || !url) return;
+      songs.unshift({ title, url });
+      saveSongs();
+      render();
+      e.target.reset();
+    });
+
+    render();
+  </script>
+</body>
+</html>
